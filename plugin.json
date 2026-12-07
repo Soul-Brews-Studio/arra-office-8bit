@@ -1,0 +1,17 @@
+{
+  "name": "office-8bit",
+  "version": "0.1.0",
+  "description": "Workspace > Office: the 8-bit office (Soul-Brews-Studio/office-8bit, Bevy compiled to WASM) in Studio's WASM slot. arra's projects walk the floor; click one to open it in Search; the room is a setting.",
+  "entry": "./index.ts",
+  "tier": "extra",
+  "pages": [{ "path": "/map?view=office", "mjs": "office.mjs" }],
+  "ui": ["oracle-8bit.js", "oracle-8bit_bg.wasm"],
+  "menu": [{ "section": "workspace", "label": "Office", "path": "/map?view=office" }],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "app": { "type": "string", "enum": ["office", "war-room", "race-track", "superman"], "default": "office", "description": "Which room the game opens" },
+      "people": { "type": "integer", "default": 24, "description": "How many projects walk the floor (most documents first)" }
+    }
+  }
+}
