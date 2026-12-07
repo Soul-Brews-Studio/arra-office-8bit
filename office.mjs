@@ -59,16 +59,32 @@ function mount(ctx) {
     frame.srcdoc = `<!doctype html><style>html,body{margin:0;height:100%;background:#0a0a0f;overflow:hidden}canvas{width:100%;height:100%;display:block;outline:none}</style>
 <canvas id="office-canvas"></canvas>
 <script type="module">
+// every window.__oracle_* the game imports (office-8bit web/bridge.js); a missing one stops the game loop
 window.__oracle_app_mode = ${JSON.stringify(room)};
 window.__oracle_agents = () => parent.__officeAgents?.() ?? null;
 window.__oracle_show_popup = (t, x, y) => parent.__officePopup?.(t, x, y);
 window.__oracle_hide_popup = () => parent.__officePopup?.(null);
+let zoom = 0;
+window.__oracle_zoom = (dir) => { zoom = dir; };
+window.__oracle_get_zoom = () => { const d = zoom; zoom = 0; return d; };
+window.__oracle_set_zoom_level = (level) => parent.__officeZoom?.(level);
+window.__oracle_set_bg = () => {};
+window.addEventListener('error', (e) => parent.__officeError?.(e.message));
 const { default: init } = await import(${glue});
 // Bevy's web loop exits init() with a control-flow exception on purpose; the game keeps running
-try { await init(${wasm}); } catch (e) { if (!String(e).includes('Using exceptions for control flow')) throw e; }
+try { await init({ module_or_path: ${wasm} }); } catch (e) { if (!String(e).includes('Using exceptions for control flow')) parent.__officeError?.(String(e)); }
 </script>`;
     el.append(frame);
   }
+
+  // zoom: the game reads a delta each frame (__oracle_get_zoom) and reports its level back (__oracle_set_zoom_level)
+  const zoomBox = document.createElement('div');
+  zoomBox.className = 'join';
+  zoomBox.innerHTML = '<button class="btn btn-sm join-item" data-z="-1" aria-label="Zoom out">−</button><span class="btn btn-sm join-item pointer-events-none font-mono" data-level>1.0x</span><button class="btn btn-sm join-item" data-z="1" aria-label="Zoom in">+</button>';
+  zoomBox.onclick = (e) => { const d = Number(e.target.closest('[data-z]')?.dataset.z); if (d) frame?.contentWindow?.__oracle_zoom?.(d); };
+  window.__officeZoom = (level) => { zoomBox.querySelector('[data-level]').textContent = `${Number(level).toFixed(1)}x`; };
+  window.__officeError = (message) => host.title({ title: 'office', meta: `the game stopped: ${message}` });
+  host.controls?.append(zoomBox);
 
   // the room picker: a plugin setting saved on the server, then the room reloads
   const pick = document.createElement('select');
@@ -86,8 +102,8 @@ try { await init(${wasm}); } catch (e) { if (!String(e).includes('Using exceptio
   timer = setInterval(refresh, 15000);
   return {
     dispose() {
-      disposed = true; clearInterval(timer); frame?.remove(); card.remove(); pick.remove();
-      delete window.__officeAgents; delete window.__officePopup;
+      disposed = true; clearInterval(timer); frame?.remove(); card.remove(); pick.remove(); zoomBox.remove();
+      delete window.__officeAgents; delete window.__officePopup; delete window.__officeZoom; delete window.__officeError;
     },
   };
 }
