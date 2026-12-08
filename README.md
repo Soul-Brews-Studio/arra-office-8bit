@@ -11,16 +11,15 @@ oracle_plugin_install  { "source": "Soul-Brews-Studio/arra-office-8bit", "enable
 ```
 
 Or clone it into a plugin folder arra searches (`~/.arra/plugins/office-8bit`). Then add the game itself, which is not
-in this repo (14 MB): build it from office-8bit and copy the `.wasm` beside `oracle-8bit.js`:
+in this repo (14 MB): build it with office-8bit's own script and copy the build beside `office.mjs`:
 
 ```
 git clone https://github.com/Soul-Brews-Studio/office-8bit && cd office-8bit
-cargo build --release --target wasm32-unknown-unknown
-wasm-bindgen --target web --out-name oracle-8bit --out-dir out target/wasm32-unknown-unknown/release/*.wasm   # wasm-bindgen 0.2.114
-cp out/oracle-8bit_bg.wasm <plugin folder>/
+./build.sh                    # cargo (wasm32-unknown-unknown, --bin oracle-8bit) + wasm-bindgen --target web -> dist/
+cp dist/oracle-8bit_bg.wasm dist/oracle-8bit.js <plugin folder>/
 ```
 
-The committed `oracle-8bit.js` glue matches wasm-bindgen 0.2.114; rebuild both together if you change versions.
+Copy both files from the same build: the committed `oracle-8bit.js` glue was made with wasm-bindgen 0.2.114.
 
 ## How it works
 
